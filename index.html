@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>A little gift</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Figtree:wght@400;600&display=swap">
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#f7ccd2;color:#5c1a38;font:17px/1.6 Figtree,system-ui,sans-serif;text-align:center}
+form{width:min(100%,380px);background:#fffaf8;border-radius:28px;padding:36px 28px;box-shadow:0 26px 60px #b92d5a33}svg{width:84px;display:block;margin:0 auto 14px;overflow:visible}h1{font:600 38px/1.08 "Cormorant Garamond",Georgia,serif;margin:0 0 10px}p{margin:0 0 18px}
+label{display:block;font-weight:600;margin-bottom:6px}input{width:100%;height:56px;border:2px solid #eda9b4;border-radius:16px;background:#fff;color:inherit;font:600 26px Figtree,sans-serif;letter-spacing:.25em;text-align:center}input:focus{outline:3px solid #b92d5a55;border-color:#b92d5a}
+button{width:100%;min-height:52px;margin-top:14px;border:0;border-radius:99px;background:#b92d5a;color:#fff;font:600 17px Figtree,sans-serif;cursor:pointer}button:disabled{opacity:.6}#m{min-height:1.6em;margin:12px 0 0}</style></head>
+<body><form id="f"><svg viewBox="0 0 100 60" fill="#b92d5a" aria-hidden="true"><path d="M50 32C34 4 6 0 4 16C2 32 28 42 50 32ZM50 32C66 4 94 0 96 16C98 32 72 42 50 32ZM46 34L30 60L42 56L50 38L58 56L70 60L54 34Z"/><ellipse cx="50" cy="32" rx="8" ry="7" fill="#8f1e46"/></svg>
+<h1>There is a gift in here for you</h1><p>It opens with a secret code.</p><label for="c">Your code</label><input id="c" type="password" inputmode="numeric" autocomplete="off" required><button>Open it</button><p id="m" role="status"></p></form>
+<script>{
+const $=i=>document.getElementById(i),N=1500000,data=fetch('gift.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});data.catch(()=>{});
+const open=async code=>{const all=new Uint8Array(await data),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']),key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:all.slice(0,16),iterations:N},k,{name:'AES-GCM',length:256},false,['decrypt']);
+let out;try{out=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(16,28)},key,all.slice(28))}catch(e){throw 'code'}
+const n=new DataView(out).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(out,4,n))),F={};for(const [name,type,o,l] of h.files)F[name]=URL.createObjectURL(new Blob([new Uint8Array(out,4+n+o,l)],{type}));
+let t=h.html.split('img/${n}.jpg').join('${FILES["img/"+n+".jpg"]}');for(const name in F)t=t.split(name).join(F[name]);
+t=t.replace('<head>',()=>'<head><script>window.FILES='+JSON.stringify(F)+'<\/script>');
+try{sessionStorage.setItem('gift',code)}catch(e){}document.open();document.write(t);document.close()};
+const go=async code=>{$('m').textContent='Opening, just a moment.';document.querySelector('button').disabled=true;try{await open(code)}catch(e){$('m').textContent=e==='code'?'That is not the code. Try again.':'It could not load. Check your internet and refresh.';document.querySelector('button').disabled=false;try{sessionStorage.removeItem('gift')}catch(x){}$('c').select()}};
+$('f').onsubmit=e=>{e.preventDefault();go($('c').value.trim())};
+let s;try{s=sessionStorage.getItem('gift')}catch(e){}if(s)go(s);
+}</script></body></html>
